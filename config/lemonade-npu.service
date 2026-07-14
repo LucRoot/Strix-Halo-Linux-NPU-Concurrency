@@ -1,0 +1,32 @@
+[Unit]
+Description=Lemonade NPU Server (lemond, FastFlowLM/XDNA2 NPU tier)
+Documentation=https://lemonade-server.ai/docs
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=<npu-user>
+Group=<npu-user>
+Environment=HOME=/home/<npu-user>
+Environment=LEMONADE_CACHE_DIR=/home/<npu-user>/.cache/lemonade
+# On Linux, Lemonade locates FLM (FastFlowLM) by searching PATH.
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/<npu-user>/.cache/lemonade/bin
+# lemond requires a writable runtime dir; systemd provides it via RUNTIME_DIRECTORY.
+RuntimeDirectory=lemonade-npu
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/lemond --port 13305 --host localhost /home/<npu-user>/.cache/lemonade
+Restart=on-failure
+RestartSec=5
+# NPU (amdxdna) requires large locked-memory for XRT buffers; default 8MB is too low.
+LimitMEMLOCK=infinity
+# NPU device access (/dev/accel/accel0 is group render)
+SupplementaryGroups=render
+# Resource guards: keep the NPU tier from starving the rest of the box.
+Nice=10
+CPUWeight=50
+MemoryMax=6G
+
+[Install]
+WantedBy=multi-user.target
